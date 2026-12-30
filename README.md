@@ -5,7 +5,7 @@ Dashboard interativo de vendas em **Streamlit**, **Pandas** e **Plotly**, combin
 ## Demonstração
 
 ### Painel de vendas
-![Painel de vendas](assets/painel-vendas.png)
+![Painel de vendas](assets/painel-vendas1.png)
 
 ### Conversa com os dados
 ![Conversa com os dados](assets/conversa-dados.png)
