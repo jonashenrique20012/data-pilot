@@ -1,67 +1,56 @@
-# Data Pilot
+# DataPilot
 
-O Data Pilot é um painel de vendas desenvolvido em Python. Ele organiza dados de pedidos, calcula indicadores e permite consultar esses resultados em português por meio de um assistente conectado a um modelo de linguagem. As respostas usam métricas calculadas pelo projeto.
+Dashboard interativo de vendas em **Streamlit**, **Pandas** e **Plotly**, combinado com um assistente de perguntas e respostas integrado ao **OpenRouter** (com suporte a *tool calling* e contexto de métricas calculadas)[cite: 1, 6, 9].
 
-## O que o projeto faz
+## Demonstração
 
-- Inspeciona e prepara os dados de vendas com pandas.
-- Calcula receita, pedidos concluídos, unidades vendidas, clientes únicos, ticket médio, cancelamentos e receita mensal.
-- Exibe indicadores e evolução mensal em um painel interativo.
-- Permite fazer perguntas sobre as métricas em linguagem natural.
+### Painel de vendas
+![Painel de vendas](assets/painel-vendas.png)
 
-## Tecnologias
+### Conversa com os dados
+![Conversa com os dados](assets/conversa-dados.png)
 
-- Python e pandas: preparação e análise dos dados.
-- Streamlit: interface do painel, filtros e chat.
-- Plotly Express: gráfico interativo de receita mensal.
-- OpenRouter: acesso ao modelo de IA configurado pelo projeto.
-- Jupyter Notebook: documentação do processo de análise e ETL.
+## O que o app faz e origem dos dados
 
-## Estrutura do projeto
+- **Pré-processamento (`src/preprocess.py`):** lê os dados brutos em `data/` e gera `data_processed/sales_clean.csv`[cite: 1, 14].
+- **Métricas (`src/metrics.py`):** calcula indicadores sobre pedidos concluídos (`receita_total`, `total_pedidos`, `produtos_vendidos`, `clientes_unicos`, `ticket_medio`, `receita_media_por_cliente`, `receita_por_mes`) e `taxa_cancelamento` sobre pedidos distintos[cite: 8].
+- **Painel (`src/app.py`):** exibe filtro por categoria na barra lateral, cards de indicadores, gráfico mensal de receita em tema escuro (`.streamlit/config.toml`) e a aba **Conversa com os dados**[cite: 1, 9, 14].
 
-    .
-    ├── data/
-    │   └── sales.csv                 # Dados originais
-    ├── data_processed/
-    │   └── sales_clean.csv           # Dados tratados para o painel
-    ├── src/
-    │   ├── app.py                    # Interface Streamlit e visualizações
-    │   ├── llm.py                    # Integração com OpenRouter e contexto do chat
-    │   ├── metrics.py                # Cálculo das métricas de vendas
-    │   └── preprocess.py             # Extração, limpeza e carga (ETL)
-    ├── main.ipynb                    # Análise exploratória, ETL e visão dos módulos
-    ├── main.py                       # Ponto de entrada alternativo
-    ├── .streamlit/config.toml                   # Tema visual do Streamlit
-    ├── .env.example                  # Exemplo de configuração da IA
-    ├── requirements.txt              # Dependências para instalação com pip
-    └── pyproject.toml                # Metadados e dependências do projeto
+## Instalação, `.env` e execução
 
-## Como executar
+1. Crie e ative um ambiente virtual Python e instale as dependências:
+   ```bash
+   python -m venv .venv
+   # Windows (PowerShell):
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. Copie o arquivo de exemplo e configure sua chave:
+   ```bash
+   copy .env.example .env
+   ```
+   Edite o `.env` com:
+   ```env
+   OPENROUTER_API_KEY=sua_chave_aqui
+   OPENROUTER_MODEL=openrouter/free
+   ```
+3. Gere os dados processados (se ainda não existir `data_processed/sales_clean.csv`)[cite: 1, 14]:
+   ```bash
+   python -m src.preprocess
+   ```
+4. Rode a aplicação na raiz do projeto:
+   ```bash
+   # PowerShell
+   $env:PYTHONPATH="."
+   streamlit run src/app.py
+   ```
 
-Requer Python 3.11 ou superior.
+## Ferramentas do modelo e melhoria escolhida
 
-1. Crie e ative um ambiente virtual.
-2. Instale as dependências:
+Em `src/llm.py`, o agente define ferramentas para consulta estruturada[cite: 6]:
+- `sales_summary`: consolida indicadores de vendas (incluindo `receita_media_por_cliente`)[cite: 6, 7].
+- `monthly_revenue`: retorna a receita de pedidos concluídos agrupada por mês[cite: 6].
+- `cancellation_rate`: retorna o percentual de cancelamento dos pedidos[cite: 6].
+- `average_revenue_per_customer`: retorna a receita média por cliente único em pedidos concluídos[cite: 7].
 
-       pip install -r requirements.txt
-
-3. Copie .env.example para .env e configure OPENROUTER_API_KEY. O arquivo .env é ignorado pelo Git.
-4. Prepare o CSV tratado, executando a partir da pasta raiz do projeto:
-
-       python src/preprocess.py
-
-5. Inicie o painel:
-
-       streamlit run src/app.py
-
-Também é possível iniciar com python main.py.
-
-## Configuração da IA
-
-O projeto usa o serviço OpenRouter. A chave é lida da variável OPENROUTER_API_KEY. O modelo pode ser escolhido em OPENROUTER_MODEL; se essa variável não estiver definida, src/llm.py usa ~openai/gpt-mini-latest como padrão. O valor definido no .env tem precedência sobre esse padrão.
-
-A função build_data_context prepara as métricas e os dados mensais. A função ask_openrouter envia esse contexto junto da pergunta. Há também em src/llm.py uma implementação de chamadas de ferramentas (run_agent), que executa métricas do próprio projeto.
-
-## Notebook
-
-Abra main.ipynb na raiz para acompanhar a inspeção dos dados originais, a distribuição de variáveis, comparações entre grupos e as etapas Extract, Transform e Load. O encerramento do notebook resume os principais módulos usados pelo painel e pelo assistente.
+**Melhoria implementada:** adição da métrica **Receita média por cliente** (`receita_total / clientes_unicos`, distinta do ticket médio por pedido) em `src/metrics.py`, exposição em `src/llm.py` (`TOOLS`, `execute_tool` e `build_data_context`) e exibição em card no `src/app.py`, além do tema escuro em `.streamlit/config.toml`[cite: 7, 8, 9, 14].
